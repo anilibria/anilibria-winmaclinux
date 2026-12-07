@@ -5,11 +5,9 @@ using Aniliberty.Unfolded.Models.Releases;
 using Microsoft.AspNetCore.Mvc;
 using static Aniliberty.Unfolded.Helpers.JsonHelpers;
 
-namespace Aniliberty.Unfolded.Routes
-{
+namespace Aniliberty.Unfolded.Routes {
 
-	public static class Synchronize
-	{
+	public static class Synchronize {
 
 		private static bool m_firstlyStarted = true;
 
@@ -21,8 +19,7 @@ namespace Aniliberty.Unfolded.Routes
 
 		private const string SynchronizedCommandUpToDate = "uptodate";
 
-		public static void RegisterRoutes(WebApplication app)
-		{
+		public static void RegisterRoutes(WebApplication app) {
 			app.MapGet("/sync/full", ([FromServices] IHttpClientFactory clientFactory, [FromQuery] bool checkLatest = true) => Full(clientFactory, checkLatest));
 			app.MapGet("/sync/user", ([FromServices] IHttpClientFactory clientFactory, HttpContext context) => User(clientFactory, context));
 			app.MapGet("/sync/firststart", () => Results.Content(m_firstlyStarted ? "true" : "false"));
@@ -34,12 +31,10 @@ namespace Aniliberty.Unfolded.Routes
 			app.MapPost("/sync/removeseens", (IHttpClientFactory clientFactory, HttpContext context, [FromBody] string[] ids) => RemoveSeens(clientFactory, context, ids));
 		}
 
-		public static async Task<IResult> Full(IHttpClientFactory clientFactory, bool checkLatest)
-		{
+		public static async Task<IResult> Full(IHttpClientFactory clientFactory, bool checkLatest) {
 			if (m_synchronizationStarted == true) return Results.Conflict();
 
-			try
-			{
+			try {
 				var httpClient = clientFactory.CreateClient();
 				httpClient.Timeout = TimeSpan.FromSeconds(20);
 				var cacheFolder = GlobalConfig.PathToCache();
@@ -48,8 +43,7 @@ namespace Aniliberty.Unfolded.Routes
 
 				await SaveFullReleases(httpClient, cacheFolder, checkLatest);
 			}
-			finally
-			{
+			finally {
 				m_synchronizationStarted = false;
 				await WebSocketHub.SendMessage("sync", "failed");
 			}
@@ -57,8 +51,7 @@ namespace Aniliberty.Unfolded.Routes
 			return Results.Ok();
 		}
 
-		public static async Task<IResult> User(IHttpClientFactory clientFactory, HttpContext context)
-		{
+		public static async Task<IResult> User(IHttpClientFactory clientFactory, HttpContext context) {
 			if (m_firstlyStarted) m_firstlyStarted = false;
 
 			var token = context.Request.Cookies?.FirstOrDefault(a => a.Key == Authorize.CookieName).Value ?? null;
@@ -81,28 +74,38 @@ namespace Aniliberty.Unfolded.Routes
 
 		public static bool IsEmptyTypes(string folderToSaveCacheFiles) => !File.Exists(Path.Combine(folderToSaveCacheFiles, "types.cache"));
 
-		internal static long ConvertApiDateToUnixTimeStamp(string value)
-		{
-			try
-			{
+		internal static long ConvertApiDateToUnixTimeStamp(string value) {
+			try {
 				return DateTimeOffset.Parse(value).ToUnixTimeSeconds();
 			}
-			catch
-			{
+			catch {
 				return -1;
 			}
 		}
 
-		static public async Task<bool> SaveFullReleases(HttpClient httpClient, string folderToSaveCacheFiles, bool checkLatest)
-		{
+		static public async Task<bool> SaveFullReleases(HttpClient httpClient, string folderToSaveCacheFiles, bool checkLatest) {
 			await WebSocketHub.SendMessage(SynchronizedCommand, "started");
 
 			long currentLastTimeStamp = -1;
 			var metadataPath = Path.Combine(folderToSaveCacheFiles, "metadata");
-			if (File.Exists(metadataPath))
-			{
+			if (File.Exists(metadataPath)) {
 				var metadata = DeserializeFromJson<MetadataModel>(await File.ReadAllTextAsync(metadataPath));
 				if (metadata != null) currentLastTimeStamp = metadata.LastReleaseTimeStamp;
+			}
+
+			switch (Settings.Model.Maintenance.ApiAddress) {
+				case 0:
+					OriginalApiMaker.ApiDomain = "https://aniliberty.top";
+					break;
+				case 1:
+					OriginalApiMaker.ApiDomain = "https://anilibria.top";
+					break;
+				case 2:
+					OriginalApiMaker.ApiDomain = "https://api.anilibria.app";
+					break;
+				case 3:
+					OriginalApiMaker.ApiDomain = Settings.Model.Maintenance.AppAddressCustom;
+					break;
 			}
 
 			var totalPages = 300;
@@ -111,12 +114,10 @@ namespace Aniliberty.Unfolded.Routes
 
 			var allUpToDate = false;
 
-			for (var i = 1; i < totalPages; i++)
-			{
+			for (var i = 1; i < totalPages; i++) {
 				Console.WriteLine($"Try to get page {i}");
 				var page = await OriginalApiMaker.GetPageIds(i, httpClient, 50);
-				if (totalPages == 300)
-				{
+				if (totalPages == 300) {
 					totalPages = page.Meta.Pagination.TotalPages + 1;
 					Console.WriteLine("Total pages: " + totalPages);
 				}
@@ -127,8 +128,7 @@ namespace Aniliberty.Unfolded.Routes
 
 				allReleases.AddRange((await OriginalApiMaker.GetReleasesInnerCollections(httpClient, ids)).Data);
 
-				if (checkLatest && i == 1 && ConvertApiDateToUnixTimeStamp(allReleases.Where(a => a.FreshAt != null).OrderByDescending(a => a.FreshAt).First().FreshAt) == currentLastTimeStamp)
-				{
+				if (checkLatest && i == 1 && ConvertApiDateToUnixTimeStamp(allReleases.Where(a => a.FreshAt != null).OrderByDescending(a => a.FreshAt).First().FreshAt) == currentLastTimeStamp) {
 					allUpToDate = true;
 					break;
 				}
@@ -138,8 +138,7 @@ namespace Aniliberty.Unfolded.Routes
 				await WebSocketHub.SendMessage(SynchronizedCommand, "percent" + ((float)i / (float)totalPages) * 100);
 			}
 
-			if (allUpToDate)
-			{
+			if (allUpToDate) {
 				Console.WriteLine("No need to synchronize releases all is up to date!");
 				await WebSocketHub.SendMessage(SynchronizedCommand, SynchronizedCommandUpToDate);
 				return false;
@@ -166,32 +165,25 @@ namespace Aniliberty.Unfolded.Routes
 			var favoriteReleases = Releases.GetFavorites();
 			var needNotifications = releases.Any() && notificationMode != 0;
 
-			foreach (var fullRelease in allReleases)
-			{
-				if (releasesMap.ContainsKey(fullRelease.Id))
-				{
+			foreach (var fullRelease in allReleases) {
+				if (releasesMap.ContainsKey(fullRelease.Id)) {
 					var currentRelease = releasesMap[fullRelease.Id];
 					currentRelease.MapFromApiModel(fullRelease, types);
 					var needReleaseNotifications = needNotifications && (!notificationOnylFavorites || favoriteReleases.Contains(fullRelease.Id));
 
-					if (fullRelease.Episodes?.Any() == true)
-					{
+					if (fullRelease.Episodes?.Any() == true) {
 						RemapEpisodes(fullRelease.Episodes);
 
 						var releaseEpisodes = episodes.FirstOrDefault(a => a.ReleaseId == fullRelease.Id);
-						if (releaseEpisodes == null)
-						{
+						if (releaseEpisodes == null) {
 							episodes.Add(new ReleaseSaveEpisodeModel { ReleaseId = fullRelease.Id, Items = fullRelease.Episodes.Select(ReleaseSaveEpisodeItemModel.CreateFromApi).ToList() });
-							if (needReleaseNotifications)
-							{
+							if (needReleaseNotifications) {
 								countNewEpisodes += 1;
 								notificationReleases.Add(fullRelease.Id);
 							}
 						}
-						else
-						{
-							if (needReleaseNotifications && releaseEpisodes.Items.Count() != fullRelease.Episodes.Count())
-							{
+						else {
+							if (needReleaseNotifications && releaseEpisodes.Items.Count() != fullRelease.Episodes.Count()) {
 								countNewEpisodes += 1;
 								notificationReleases.Add(fullRelease.Id);
 							}
@@ -199,23 +191,18 @@ namespace Aniliberty.Unfolded.Routes
 							ReleaseSaveEpisodeItemModel.MapOrCreateFromApi(fullRelease.Episodes, releaseEpisodes.Items);
 						}
 					}
-					if (fullRelease.Torrents?.Any() == true)
-					{
+					if (fullRelease.Torrents?.Any() == true) {
 						var torrentItems = fullRelease.Torrents.Select(ReleaseTorrentSaveModel.CreateFromApi).ToArray();
 						var releaseTorrents = torrents.FirstOrDefault(a => a.ReleaseId == fullRelease.Id);
-						if (releaseTorrents == null)
-						{
+						if (releaseTorrents == null) {
 							torrents.Add(new ReleaseTorrentsSaveModel { ReleaseId = fullRelease.Id, Items = torrentItems });
-							if (needReleaseNotifications)
-							{
+							if (needReleaseNotifications) {
 								countNewTorrents += 1;
 								notificationReleases.Add(fullRelease.Id);
 							}
 						}
-						else
-						{
-							if (needReleaseNotifications && !releaseTorrents.Items.Select(a => a.Size).SequenceEqual(torrentItems.Select(a => a.Size)))
-							{
+						else {
+							if (needReleaseNotifications && !releaseTorrents.Items.Select(a => a.Size).SequenceEqual(torrentItems.Select(a => a.Size))) {
 								countNewTorrents += 1;
 								notificationReleases.Add(fullRelease.Id);
 							}
@@ -223,26 +210,22 @@ namespace Aniliberty.Unfolded.Routes
 						}
 					}
 				}
-				else
-				{
+				else {
 					var newRelease = new ReleaseSaveModel();
 					newRelease.MapFromApiModel(fullRelease, types);
 					releasesMap.Add(newRelease.Id, newRelease);
 					releases.Add(newRelease);
 
-					if (fullRelease.Episodes?.Any() == true)
-					{
+					if (fullRelease.Episodes?.Any() == true) {
 						RemapEpisodes(fullRelease.Episodes);
 						episodes.Add(new ReleaseSaveEpisodeModel { ReleaseId = fullRelease.Id, Items = fullRelease.Episodes.Select(ReleaseSaveEpisodeItemModel.CreateFromApi).ToList() });
 					}
 
-					if (fullRelease.Torrents?.Any() == true)
-					{
+					if (fullRelease.Torrents?.Any() == true) {
 						torrents.Add(new ReleaseTorrentsSaveModel { ReleaseId = fullRelease.Id, Items = fullRelease.Torrents.Select(ReleaseTorrentSaveModel.CreateFromApi).ToArray() });
 					}
 
-					if (needNotifications)
-					{
+					if (needNotifications) {
 						countNewReleases += 1;
 						notificationReleases.Add(newRelease.Id);
 					}
@@ -261,8 +244,7 @@ namespace Aniliberty.Unfolded.Routes
 			return true;
 		}
 
-		public static async Task SaveReleaseSeries(HttpClient httpClient, string folderToSaveCacheFiles)
-		{
+		public static async Task SaveReleaseSeries(HttpClient httpClient, string folderToSaveCacheFiles) {
 			Console.WriteLine("Start synchronized franchises...");
 			var franchises = await OriginalApiMaker.GetAllFranchises(httpClient);
 
@@ -271,8 +253,7 @@ namespace Aniliberty.Unfolded.Routes
 
 			Console.WriteLine($"Received {franchises.Count()} franchises");
 
-			foreach (var franchise in franchises)
-			{
+			foreach (var franchise in franchises) {
 				var releasesItem = await OriginalApiMaker.GetFranchisesReleases(httpClient, franchise.Id);
 				if (releasesItem.FranchiseReleases.Count() <= 1) continue; //franchises with single release not actual
 
@@ -282,8 +263,7 @@ namespace Aniliberty.Unfolded.Routes
 					.ToArray();
 				var releases = Releases.GetReleasesPosterAndNames(releaseIds);
 
-				var model = new ReleaseSeriesSaveModel
-				{
+				var model = new ReleaseSeriesSaveModel {
 					CountReleases = releaseIds.Count(),
 					Poster = franchise.Image.Preview,
 					Releases = releases,
@@ -303,8 +283,7 @@ namespace Aniliberty.Unfolded.Routes
 			Console.WriteLine($"Franchises saved!");
 		}
 
-		public static async Task SaveTypes(HttpClient httpClient, string folderToSaveCacheFiles)
-		{
+		public static async Task SaveTypes(HttpClient httpClient, string folderToSaveCacheFiles) {
 			Console.WriteLine("Start synchronized types...");
 
 			var ageRatings = await OriginalApiMaker.GetAgeRatings(httpClient);
@@ -317,8 +296,7 @@ namespace Aniliberty.Unfolded.Routes
 			Console.WriteLine($"Received {seasons.Count()} seasons items");
 			Console.WriteLine($"Received {types.Count()} types items");
 
-			var result = new TypesResultModel
-			{
+			var result = new TypesResultModel {
 				AgeRatings = ageRatings,
 				Genres = genres,
 				Seasons = seasons,
@@ -335,25 +313,21 @@ namespace Aniliberty.Unfolded.Routes
 			Console.WriteLine($"Types saved!");
 		}
 
-		internal static bool MetadataExists(string folderToSaveCacheFiles)
-		{
+		internal static bool MetadataExists(string folderToSaveCacheFiles) {
 			var metadataPath = Path.Combine(folderToSaveCacheFiles, "metadata");
 			return File.Exists(metadataPath);
 		}
 
-		internal static async Task<MetadataModel> ReadMetadata(string folderToSaveCacheFiles)
-		{
+		internal static async Task<MetadataModel> ReadMetadata(string folderToSaveCacheFiles) {
 			var metadataPath = Path.Combine(folderToSaveCacheFiles, "metadata");
-			if (!File.Exists(metadataPath))
-			{
+			if (!File.Exists(metadataPath)) {
 				var errorMessage = $"Metadata file is not exists!";
 				Console.WriteLine(errorMessage);
 				throw new Exception(errorMessage);
 			}
 
 			var metadata = DeserializeFromJson<MetadataModel>(await File.ReadAllTextAsync(metadataPath));
-			if (metadata == null)
-			{
+			if (metadata == null) {
 				var errorMessage = "Can't read metadata file, please check if it file is correct!";
 				Console.WriteLine(errorMessage);
 				throw new Exception(errorMessage);
@@ -362,18 +336,15 @@ namespace Aniliberty.Unfolded.Routes
 			return metadata;
 		}
 
-		internal static async Task<TypesResultModel> ReadTypes(string folderToSaveCacheFiles)
-		{
+		internal static async Task<TypesResultModel> ReadTypes(string folderToSaveCacheFiles) {
 			var pathToTypes = Path.Combine(folderToSaveCacheFiles, "types.cache");
-			if (!File.Exists(pathToTypes))
-			{
+			if (!File.Exists(pathToTypes)) {
 				var errorMessage = $"File types.json not found by path {Path.GetFullPath(pathToTypes)}.";
 				Console.WriteLine(errorMessage);
 				throw new Exception(errorMessage);
 			}
 			var types = DeserializeFromJson<TypesResultModel>(await File.ReadAllTextAsync(pathToTypes));
-			if (types == null)
-			{
+			if (types == null) {
 				var errorMessage = $"Content of types.json is corrupt.";
 				Console.WriteLine(errorMessage);
 				throw new Exception(errorMessage);
@@ -382,26 +353,20 @@ namespace Aniliberty.Unfolded.Routes
 			return types;
 		}
 
-		internal static long ParseDateTimeOffset(string value)
-		{
+		internal static long ParseDateTimeOffset(string value) {
 			if (string.IsNullOrEmpty(value)) return 0;
 
-			try
-			{
+			try {
 				return DateTimeOffset.Parse(value).ToUnixTimeSeconds();
 			}
-			catch
-			{
+			catch {
 				return 0;
 			}
 		}
 
-		static void RemapEpisodes(IEnumerable<ReleaseEpisodeModel> episodes)
-		{
-			foreach (var collection in episodes)
-			{
-				if (collection.Preview?.Thumbnail?.Any() == true)
-				{
+		static void RemapEpisodes(IEnumerable<ReleaseEpisodeModel> episodes) {
+			foreach (var collection in episodes) {
+				if (collection.Preview?.Thumbnail?.Any() == true) {
 					collection.Preview = collection.Preview with { Thumbnail = "" };
 				}
 
@@ -413,8 +378,7 @@ namespace Aniliberty.Unfolded.Routes
 			//reorder episodes from zero
 			var orderedEpisodes = episodes.OrderBy(a => a.SortOrder);
 			var iterator = 0;
-			foreach (var orderedEpisode in orderedEpisodes)
-			{
+			foreach (var orderedEpisode in orderedEpisodes) {
 				orderedEpisode.SortOrder = iterator;
 				iterator++;
 			}
@@ -425,8 +389,7 @@ namespace Aniliberty.Unfolded.Routes
 			List<ReleaseSaveModel> result,
 			List<ReleaseTorrentsSaveModel> resultTorrents,
 			List<ReleaseSaveEpisodeModel> resultVideos,
-			long lastTimestamp)
-		{
+			long lastTimestamp) {
 
 			var extension = ".cache";
 
@@ -443,8 +406,7 @@ namespace Aniliberty.Unfolded.Routes
 			await File.WriteAllTextAsync(
 				metadataPath,
 				SerializeToJson(
-					new MetadataModel
-					{
+					new MetadataModel {
 						LastReleaseTimeStamp = lastTimestamp,
 						CountEpisodes = countEpisodeFiles,
 						CountReleases = countReleaseFiles
@@ -453,12 +415,10 @@ namespace Aniliberty.Unfolded.Routes
 			);
 		}
 
-		static async Task<int> SaveEpisodesAsFewFiles(string folderToSaveCacheFiles, List<ReleaseSaveEpisodeModel> allEpisodes, string extension)
-		{
+		static async Task<int> SaveEpisodesAsFewFiles(string folderToSaveCacheFiles, List<ReleaseSaveEpisodeModel> allEpisodes, string extension) {
 			var countInPart = 200;
 			var partsCount = (allEpisodes.Count() / countInPart) + 1;
-			for (var i = 0; i < partsCount; i++)
-			{
+			for (var i = 0; i < partsCount; i++) {
 				var episodesPath = Path.Combine(folderToSaveCacheFiles, $"episodes{i}{extension}");
 				Console.WriteLine($"Saving episodes to file {Path.GetFullPath(episodesPath)} items");
 
@@ -469,12 +429,10 @@ namespace Aniliberty.Unfolded.Routes
 			return partsCount;
 		}
 
-		static async Task<int> SaveReleasesAsFewFiles(string folderToSaveCacheFiles, List<ReleaseSaveModel> allReleases, string extension)
-		{
+		static async Task<int> SaveReleasesAsFewFiles(string folderToSaveCacheFiles, List<ReleaseSaveModel> allReleases, string extension) {
 			var countInPart = 300;
 			var partsCount = (allReleases.Count() / countInPart) + 1;
-			for (var i = 0; i < partsCount; i++)
-			{
+			for (var i = 0; i < partsCount; i++) {
 				var episodesPath = Path.Combine(folderToSaveCacheFiles, $"releases{i}{extension}");
 				Console.WriteLine($"Saving releases to file {Path.GetFullPath(episodesPath)} items");
 
@@ -485,52 +443,45 @@ namespace Aniliberty.Unfolded.Routes
 			return partsCount;
 		}
 
-		internal static async Task<IResult> AddFavorites(IHttpClientFactory clientFactory, HttpContext context, IEnumerable<int> ids)
-		{
+		internal static async Task<IResult> AddFavorites(IHttpClientFactory clientFactory, HttpContext context, IEnumerable<int> ids) {
 			if (!ids.Any()) return Results.Ok();
 
 			var httpClient = clientFactory.CreateClient();
 			httpClient.Timeout = TimeSpan.FromSeconds(5);
 
 			var token = context.Request.Cookies?.FirstOrDefault(a => a.Key == Authorize.CookieName).Value ?? null;
-			if (token != null)
-			{
+			if (token != null) {
 				await OriginalApiMaker.AddUserFavorites(httpClient, token, ids);
 				await Releases.AddToFavorites(ids, isLocal: false);
 				return Results.Ok();
 			}
-			else
-			{
+			else {
 				//TODO: save to local favorites
 			}
 
 			return Results.NotFound();
 		}
 
-		internal static async Task<IResult> RemoveFavorites(IHttpClientFactory clientFactory, HttpContext context, IEnumerable<int> ids)
-		{
+		internal static async Task<IResult> RemoveFavorites(IHttpClientFactory clientFactory, HttpContext context, IEnumerable<int> ids) {
 			if (!ids.Any()) return Results.Ok();
 
 			var httpClient = clientFactory.CreateClient();
 			httpClient.Timeout = TimeSpan.FromSeconds(5);
 
 			var token = context.Request.Cookies?.FirstOrDefault(a => a.Key == Authorize.CookieName).Value ?? null;
-			if (token != null)
-			{
+			if (token != null) {
 				await OriginalApiMaker.DeleteUserFavorites(httpClient, token, ids);
 				await Releases.RemoveFromFavorites(ids, isLocal: false);
 				return Results.Ok();
 			}
-			else
-			{
+			else {
 				//TODO: remove from local favorites
 			}
 
 			return Results.NotFound();
 		}
 
-		internal static async Task<IResult> AddSeens(IHttpClientFactory clientFactory, HttpContext context, string[] ids)
-		{
+		internal static async Task<IResult> AddSeens(IHttpClientFactory clientFactory, HttpContext context, string[] ids) {
 			if (!ids.Any()) return Results.Ok();
 
 			var token = context.Request.Cookies?.FirstOrDefault(a => a.Key == Authorize.CookieName).Value ?? null;
@@ -545,8 +496,7 @@ namespace Aniliberty.Unfolded.Routes
 			return Results.Ok();
 		}
 
-		internal static async Task<IResult> RemoveSeens(IHttpClientFactory clientFactory, HttpContext context, string[] ids)
-		{
+		internal static async Task<IResult> RemoveSeens(IHttpClientFactory clientFactory, HttpContext context, string[] ids) {
 			if (!ids.Any()) return Results.Ok();
 
 			var token = context.Request.Cookies?.FirstOrDefault(a => a.Key == Authorize.CookieName).Value ?? null;
