@@ -1,0 +1,32 @@
+.about-container {
+    .icon {
+        width: 120px;
+        height: 120px;
+        background-image: var(--main-menu-logo);
+        margin-right: 8px;
+    }
+    .header {
+        font-size: 20px;
+        color: var(--common-text-color);
+    }
+    .subheader {
+        font-size: 18px;
+        color: var(--common-text-color);
+    }
+    .header-link {
+        font-size: 18px;
+        color: var(--linked-text-color);
+    }
+    .header-sublink {
+        font-size: 16px;
+        color: var(--linked-text-color);
+    }
+    .description {
+        font-size: 16px;
+        max-width: 600px;
+        text-wrap: balance;
+        text-align: center;
+        color: var(--common-text-color);
+    }
+
+}

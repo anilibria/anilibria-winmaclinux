@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="color-scheme" content="light dark">
+	<title>О Программе</title>
+	<link rel="icon" type="image/x-icon" href="/static/icons/logo/default.svg">
+	<link rel="stylesheet" href="main.css">
+	<link rel="stylesheet" href="mainmenu.css">
+	<link rel="stylesheet" href="pagestructure.css">
+    <link rel="stylesheet" href="styles/about.css">
+	<script type="importmap">
+		{
+		  "imports": {
+			"vue": "./vue.js"
+		  }
+		}
+	</script>	
+</head>
+<body>
+	<div id="app">
+		<page-header v-model:main-menu-visible="mainMenuVisible" title="О Программе">
+		</page-header>
+
+		<div class="page-content-with-panel">
+			<div class="left-panel flex-column">
+			</div>
+			<div class="right-content">
+                <div class="flex-column about-container flex-base-center gap-4">
+                    <div class="icon"></div>
+                    <div class="header">Aniliberty.Unfolded</div>
+                    <a class="header-link" href="https://aniliberty.top">https://aniliberty.top/</a>
+                    <div class="header-link">Спасибо что выбираете нас!</div>
+                    <div class="description">Весь материал в приложении представлен исключительно для домашнего ознакомительного просмотра. В случаях нарушения авторских прав - обращайтесь на почту <a href="mailto:copyrights@anilibria.top">copyrights@anilibria.top</a></div>
+                    <div class="subheader">Дизайн</div>
+                    <div>Sebastian Wilde</div>
+                    <div class="subheader">Разработка</div>
+                    <a class="header-sublink" href="https://github.com/anilibria/anilibria-winmaclinux/graphs/contributors">Контрибуторы проекта</a>
+                </div>
+                
+			</div>
+		</div>
+
+		<page-drawer v-model:main-menu-visible="mainMenuVisible">
+		</page-drawer>
+	</div>
+
+	<script type="module">
+		import { createApp, ref, useTemplateRef, watch, onMounted } from 'vue'
+		import Drawer from './components/Drawer.js'
+		import PageHeader from './components/PageHeader.js'
+
+		const app = createApp({
+			components: {
+				'page-drawer': Drawer,
+				'page-header': PageHeader,
+			},
+			setup() {
+				const mainMenuVisible = ref(false);
+
+				return {
+					mainMenuVisible
+				}
+			}
+		});
+
+		app.mount('#app')
+	</script>
+</body>
+</html>
