@@ -28,7 +28,7 @@ export default {
 					</div>
 				</div>
 			</div>
-			<div class="main-menu-logo">
+			<div class="main-menu-logo" @click="openAbout()">
 				<div class="icon"></div>
 				<span class="version">Aniliberty.Unfolded<br>версия 0.0.8</span>
 			</div>
@@ -61,13 +61,18 @@ export default {
 			await refreshAllData();
 		}
 
+		function openAbout() {
+			window.location.href = '/static/about.html';
+		}
+
 		webSocketObserver().user = userEvent;
 
 		return {
 			mainMenu,
 			userData,
 			openOption,
-			currentUserLogout
+			currentUserLogout,
+			openAbout
 		};
 	}
 };
