@@ -56,7 +56,7 @@ namespace Aniliberty.Unfolded.Routes {
 			app.MapPost("/releases/posters", ([FromBody] int[] ids) => ReleasePosters(ids));
 		}
 
-		internal static async Task Initialize() {
+		internal static void Initialize() {
 			Console.WriteLine("Initialize Releases...");
 
 			var path = GlobalConfig.PathToCache();
@@ -65,12 +65,12 @@ namespace Aniliberty.Unfolded.Routes {
 				return; // mean no cache need to first synchronized
 			}
 
-			await ReadReleases();
+			ReadReleases();
 
 			var userDataPath = Path.Combine(path, "userdata.cache");
 			if (File.Exists(userDataPath)) {
 				Console.WriteLine("User Data...");
-				var content = await File.ReadAllTextAsync(userDataPath);
+				var content = File.ReadAllText(userDataPath);
 				var userCollections = DeserializeFromJson<UserCollections>(content);
 				if (userCollections is not null) {
 					m_favorites = userCollections.CloudFavorites.ToHashSet();
@@ -105,17 +105,17 @@ namespace Aniliberty.Unfolded.Routes {
 
 		internal static IEnumerable<ReleaseSeriesSaveModel> GetFranchises() => m_franchises;
 
-		internal static async Task ReadReleases() {
+		internal static void ReadReleases() {
 			var path = GlobalConfig.PathToCache();
 			if (Synchronize.MetadataExists(path)) {
 				Console.WriteLine("Reading metadata...");
-				var metadata = await Synchronize.ReadMetadata(path);
-				await ReadReleases(metadata, path);
+				var metadata = Synchronize.ReadMetadata(path);
+				ReadReleases(metadata, path);
 			}
 
 			var releasesSeriesPath = Path.Combine(path, "releaseseries.cache");
 			if (File.Exists(releasesSeriesPath)) {
-				var releaseSeriesJson = await File.ReadAllTextAsync(releasesSeriesPath);
+				var releaseSeriesJson = File.ReadAllText(releasesSeriesPath);
 				m_franchises = DeserializeFromJson<List<ReleaseSeriesSaveModel>>(releaseSeriesJson) ?? new List<ReleaseSeriesSaveModel>();
 			}
 
@@ -574,7 +574,7 @@ namespace Aniliberty.Unfolded.Routes {
 			return (m_episodes, m_releases, m_releasesMap, m_torrents);
 		}
 
-		static async Task ReadReleases(MetadataModel metadata, string folderToSaveCacheFiles) {
+		static void ReadReleases(MetadataModel metadata, string folderToSaveCacheFiles) {
 			var episodes = new List<ReleaseSaveEpisodeModel>();
 			var releases = new List<ReleaseSaveModel>();
 			var allTorrents = new List<ReleaseTorrentsSaveModel>();
@@ -585,7 +585,7 @@ namespace Aniliberty.Unfolded.Routes {
 			for (var i = 0; i < countReleases; i++) {
 				var releasesPart = Path.Combine(folderToSaveCacheFiles, $"releases{i}{extension}");
 				if (File.Exists(releasesPart)) {
-					var releasesPartJson = await File.ReadAllTextAsync(releasesPart);
+					var releasesPartJson = File.ReadAllText(releasesPart);
 					var deserialized = JsonHelpers.DeserializeFromJson<List<ReleaseSaveModel>>(releasesPartJson);
 					if (deserialized != null) releases.AddRange(deserialized);
 				}
@@ -595,14 +595,14 @@ namespace Aniliberty.Unfolded.Routes {
 			for (var i = 0; i < countEpisodes; i++) {
 				var episodesPart = Path.Combine(folderToSaveCacheFiles, $"episodes{i}{extension}");
 				if (File.Exists(episodesPart)) {
-					var partJson = await File.ReadAllTextAsync(episodesPart);
+					var partJson = File.ReadAllText(episodesPart);
 					var deserialized = JsonHelpers.DeserializeFromJson<List<ReleaseSaveEpisodeModel>>(partJson);
 					if (deserialized != null) episodes.AddRange(deserialized);
 				}
 			}
 
 			var torrents = Path.Combine(folderToSaveCacheFiles, $"torrents{extension}");
-			var fullJson = await File.ReadAllTextAsync(torrents);
+			var fullJson = File.ReadAllText(torrents);
 			var deserializedTorrens = JsonHelpers.DeserializeFromJson<List<ReleaseTorrentsSaveModel>>(fullJson);
 			if (deserializedTorrens != null) allTorrents.AddRange(deserializedTorrens);
 

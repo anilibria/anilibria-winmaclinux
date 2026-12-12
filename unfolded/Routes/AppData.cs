@@ -13,22 +13,22 @@ namespace Aniliberty.Unfolded.Routes
 
 		internal static AppDataModel Model => m_appData;
 
-		public static async Task Initialize()
+		public static void Initialize()
 		{
 			var path = Path.Combine(GlobalConfig.PathToCache(), "appdata");
 			if (File.Exists(path))
 			{
-				var json = await File.ReadAllTextAsync(path);
+				var json = File.ReadAllText(path);
 				var serialized = JsonSerializer.Deserialize(json, AppJsonSerializerContext.Default.AppDataModel);
 				if (serialized != null) m_appData = serialized;
 			}
 		}
 
-		public static async Task Finilize()
+		public static void Finilize()
 		{
 			m_appData.LastAppStart = DateTime.Now;
 			m_appData.AppStartCounter += 1;
-			await SaveSettings();
+			SaveSettingsSync();
 		}
 
 		public static bool IsFirstStart() => m_appData.AppStartCounter == 0;
@@ -163,6 +163,12 @@ namespace Aniliberty.Unfolded.Routes
 			var path = Path.Combine(GlobalConfig.PathToCache(), "appdata");
 			var json = JsonSerializer.Serialize(m_appData, AppJsonSerializerContext.Default.AppDataModel);
 			await File.WriteAllTextAsync(path, json);
+		}
+
+		private static void SaveSettingsSync() {
+			var path = Path.Combine(GlobalConfig.PathToCache(), "appdata");
+			var json = JsonSerializer.Serialize(m_appData, AppJsonSerializerContext.Default.AppDataModel);
+			File.WriteAllText(path, json);
 		}
 
 		public static bool InHidedReleases(int id) => m_appData.HidedReleases.Contains(id);

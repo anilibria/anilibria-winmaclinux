@@ -11,12 +11,12 @@ namespace Aniliberty.Unfolded.Routes
 
 		internal static List<SelectionModel> m_model = new List<SelectionModel>();
 
-		internal static async Task Initialize()
+		internal static void Initialize()
 		{
 			var selectionsPath = Path.Combine(GlobalConfig.PathToCache(), "selections");
 			if (File.Exists(selectionsPath))
 			{
-				var json = await File.ReadAllTextAsync(selectionsPath);
+				var json = File.ReadAllText(selectionsPath);
 				m_model = (JsonHelpers.DeserializeFromJson<List<SelectionModel>>(json) ?? new List<SelectionModel>())
 					.OrderBy(a => a.Order)
 					.ToList();

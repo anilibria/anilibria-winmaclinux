@@ -13,12 +13,12 @@ namespace Aniliberty.Unfolded.Routes
 
 		internal static ApplicationSettingsModel Model => m_settings;
 
-		public static async Task Initialize()
+		public static void Initialize()
 		{
 			var path = Path.Combine(GlobalConfig.PathToCache(), "settings");
 			if (File.Exists(path))
 			{
-				var json = await File.ReadAllTextAsync(path);
+				var json = File.ReadAllText(path);
 				var serialized = JsonSerializer.Deserialize(json, AppJsonSerializerContext.Default.ApplicationSettingsModel);
 				if (serialized != null) m_settings = serialized;
 			}
@@ -35,6 +35,8 @@ namespace Aniliberty.Unfolded.Routes
 			app.MapPost("/settings/save/series", ([FromBody] ApplicationSettingsSeriesModel model, CancellationToken cancellationToken) => SaveSeries(model, cancellationToken));
 			app.MapPost("/settings/save/maintenance", ([FromBody] ApplicationSettingsMaintenanceModel model, CancellationToken cancellationToken) => SaveMaintenance(model, cancellationToken));
 		}
+
+		internal static bool EnabledWebView() => Model.Maintenance.EnableWebView;
 
 		private static IResult ByPage(string page)
 		{

@@ -33,6 +33,13 @@ namespace Aniliberty.Unfolded.Configuration
 			Console.WriteLine("Path to cache: " + m_pathToCache);
 		}
 
+		public static string GetApplicationUrl(bool needWelcome) {
+			var url = "http://localhost:" + m_applicationPort;
+			if (needWelcome) url += "/static/welcome.html";
+
+			return url;
+		}
+
 		public static void OpenUrl(bool needWelcome)
 		{
 			var url = "http://localhost:" + m_applicationPort;

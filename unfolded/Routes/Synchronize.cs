@@ -318,7 +318,7 @@ namespace Aniliberty.Unfolded.Routes {
 			return File.Exists(metadataPath);
 		}
 
-		internal static async Task<MetadataModel> ReadMetadata(string folderToSaveCacheFiles) {
+		internal static MetadataModel ReadMetadata(string folderToSaveCacheFiles) {
 			var metadataPath = Path.Combine(folderToSaveCacheFiles, "metadata");
 			if (!File.Exists(metadataPath)) {
 				var errorMessage = $"Metadata file is not exists!";
@@ -326,7 +326,7 @@ namespace Aniliberty.Unfolded.Routes {
 				throw new Exception(errorMessage);
 			}
 
-			var metadata = DeserializeFromJson<MetadataModel>(await File.ReadAllTextAsync(metadataPath));
+			var metadata = DeserializeFromJson<MetadataModel>(File.ReadAllText(metadataPath));
 			if (metadata == null) {
 				var errorMessage = "Can't read metadata file, please check if it file is correct!";
 				Console.WriteLine(errorMessage);

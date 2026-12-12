@@ -26,7 +26,7 @@
 						style="width: 270px;">
 					</simple-select>
 				</div>
-				<div class="flex-column maintenance-settings-top-element">
+				<div v-if="settingSection === 0" class="flex-column maintenance-settings-top-element">
 					<div class="maintenance-setting-header">
 						<span class="common-text">Адрес API</span>
 					</div>
@@ -48,7 +48,15 @@
 						</simple-select>
 					</div>
 				</div>
-
+				<div v-if="settingSection === 1" class="flex-column maintenance-settings-top-element">
+					<div class="maintenance-setting-header">
+						<span class="common-text">Использовать WebView</span>
+					</div>
+					<div class="flex-row flex-base-center" style="margin: 8px;">
+						<simple-switch v-model:state="settings.enableWebView" @changed="savePageSettings()">
+						</simple-switch>
+					</div>
+				</div>
 			</div>
 		</div>
 
@@ -64,16 +72,18 @@
 		import Drawer from './components/Drawer.js'
 		import PageHeader from './components/PageHeader.js'
 		import SimpleSelect from './components/SimpleSelect.js'
+		import SimpleSwitch from './components/SimpleSwitch.js'
 
 		const app = createApp({
 			components: {
 				'page-drawer': Drawer,
 				'page-header': PageHeader,
-				'simple-select': SimpleSelect
+				'simple-select': SimpleSelect,
+				'simple-switch': SimpleSwitch
 			},
 			setup() {
 				const mainMenuVisible = ref(false);
-				const settings = ref({apiAddress: 0, appAddressCustom: '', posterAddress: 0, posterAddressCustom: ''});
+				const settings = ref({apiAddress: 0, appAddressCustom: '', posterAddress: 0, posterAddressCustom: '', enableWebView: false});
 				const settingSection = ref(0);
 
 				const apiAddresses = [
@@ -99,6 +109,10 @@
 					{
 						title: "Настройки API",
 						id: 0
+					},
+					{
+						title: "WebView",
+						id: 1
 					}
 				];
 

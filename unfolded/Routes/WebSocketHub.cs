@@ -19,12 +19,12 @@ namespace Aniliberty.Unfolded.Routes
 			app.MapGet("/wshub/start", ExternalWebSocket);
 		}
 
-		public static async Task Finilize()
+		public static void Finilize()
 		{
-			foreach (var webSocket in m_webSockets.Keys)
+			/*foreach (var webSocket in m_webSockets.Keys)
 			{
 				if (webSocket.State == WebSocketState.Open) await webSocket.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye bye", default);
-			}
+			}*/
 			m_observer.Clear();
 		}
 

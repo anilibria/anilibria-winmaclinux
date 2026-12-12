@@ -1,4 +1,6 @@
 using Aniliberty.Unfolded.Configuration;
+using Aniliberty.Unfolded.ConsoleActions;
+using Aniliberty.Unfolded.Extras;
 using Aniliberty.Unfolded.Middlewares;
 using Aniliberty.Unfolded.Routes;
 using Microsoft.AspNetCore.StaticFiles;
@@ -6,14 +8,14 @@ using Microsoft.AspNetCore.StaticFiles;
 #if DEBUG
 using Microsoft.Extensions.FileProviders;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using WebApplaud.WebViewBinding;
 #endif
 #if !DEBUG
 using System.Reflection;
 #endif
-namespace Aniliberty.Unfolded
-{
-	public class Program
-	{
+namespace Aniliberty.Unfolded {
+	public class Program {
 
 #if !DEBUG
 		private static Dictionary<string, byte[]> GetEmbeddedResources()
@@ -46,8 +48,7 @@ namespace Aniliberty.Unfolded
 		}
 #endif
 
-		public static string? GetContentType(string path)
-		{
+		public static string? GetContentType(string path) {
 			var provider = new FileExtensionContentTypeProvider();
 			if (provider.TryGetContentType(path, out var contentType)) return contentType;
 
@@ -55,40 +56,40 @@ namespace Aniliberty.Unfolded
 		}
 
 		[STAThread]
-		public static async Task Main(string[] args)
-		{
-
-			Console.WriteLine("AniLiberty.Unfolded application");
+		public static void Main(string[] args) {
 			Version? version = Assembly.GetEntryAssembly()?.GetName().Version;
-			string? fileVersion = version is not null ? $"{version.Major}.{version.Minor}.{version.Build}" : "";
-			if (fileVersion is not null) Console.WriteLine($"version {fileVersion}\n");
-			
+			string fileVersion = version is not null ? $"{version.Major}.{version.Minor}.{version.Build}" : "";
+
+			ConsoleOptions? commandLineOptions = null;
+			if (Environment.GetCommandLineArgs().Length > 1) {
+				commandLineOptions = ConsoleCommandsHandler.Handle(fileVersion);
+			}
+			else {
+				Console.WriteLine("AniLiberty.Unfolded application");
+				Console.WriteLine($"version {fileVersion}\n");
+			}
+
 			ThreadPool.SetMinThreads(workerThreads: 200, completionPortThreads: 200);
 
 			var builder = WebApplication.CreateSlimBuilder(args);
 			builder.WebHost.UseShutdownTimeout(TimeSpan.FromSeconds(2));
-			builder.WebHost.ConfigureKestrel(serverOptions =>
-			{
+			builder.WebHost.ConfigureKestrel(serverOptions => {
 				serverOptions.Limits.MaxConcurrentConnections = 10000;
 				serverOptions.Limits.MaxConcurrentUpgradedConnections = 5000;
 			});
 			//TODO: try to use!!!
 			//builder.WebHost.UseSockets();
-			builder.Services.ConfigureHttpJsonOptions(options =>
-			{
+			builder.Services.ConfigureHttpJsonOptions(options => {
 				options.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJsonSerializerContext.Default);
 			});
 			// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 			builder.Services.AddOpenApi();
 			builder.Services.AddHttpClient();
-			builder.Services.AddResponseCompression(options =>
-			{
+			builder.Services.AddResponseCompression(options => {
 				options.EnableForHttps = true;
 			});
-			builder.Services.AddCors(options =>
-			{
-				options.AddPolicy("AllowAll", policy =>
-				{
+			builder.Services.AddCors(options => {
+				options.AddPolicy("AllowAll", policy => {
 					policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader();
 				});
 			});
@@ -104,8 +105,7 @@ namespace Aniliberty.Unfolded
 			app.UseResponseCompression();
 #if DEBUG
 			app.UseStaticFiles(
-				new StaticFileOptions
-				{
+				new StaticFileOptions {
 					ServeUnknownFileTypes = true,
 					FileProvider = new PhysicalFileProvider(Path.Combine(builder.Environment.ContentRootPath, "HTMLPages")),
 					RequestPath = new PathString("/static")
@@ -132,11 +132,24 @@ namespace Aniliberty.Unfolded
 			app.MapGet("/", () => Results.Redirect("/static/releases.html"));
 
 			GlobalConfig.Initialize(app);
-			await AppData.Initialize();
-			await Settings.Initialize();
-			await Releases.Initialize();
-			await MySelection.Initialize();
+			AppData.Initialize();
+			Settings.Initialize();
+			Releases.Initialize();
+			MySelection.Initialize();
 			TorrentClient.Initialize();
+
+			var notDisableCommandLine = commandLineOptions is not null && commandLineOptions.WindowsConsole;
+#if DEBUG
+			notDisableCommandLine = true;
+#endif
+			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
+				if (notDisableCommandLine) {
+					WindowsExtras.ShowConsoleWindow();
+				}
+				else {
+					WindowsExtras.HideConsoleWindow();
+				}
+			}
 
 			Settings.RegisterRoutes(app);
 			Synchronize.RegisterRoutes(app);
@@ -152,15 +165,37 @@ namespace Aniliberty.Unfolded
 			Maintenance.RegisterRoutes(app);
 			AppData.RegisterRoutes(app);
 
+			var disabledWebView = commandLineOptions is not null && commandLineOptions.DisableWebView;
+			if (!disabledWebView && Settings.EnabledWebView()) {
+				try {
+					using var webview = new Webview(debug: true, interceptExternalLinks: false);
+
+					webview.SetTitle("Anilibert.Unfolded");
+					webview.SetSize(1024, 768, WebviewHint.Default);
+					webview.SetSize(800, 600, WebviewHint.Minimum);
+					/*webview.RunScriptWithReturn("evalTest", (id, req) => {
+						Console.WriteLine(req);
+						webview.Return(id, RPCResult.Success, "{ \"result\": 42 }");
+					});*/
+					webview.OpenUrl(GlobalConfig.GetApplicationUrl(Releases.IsEmptyData() || AppData.IsFirstStart()));
+					app.Start();
+					webview.Run();
+				}
+				catch (Exception ex) {
+					Console.WriteLine("Error while open WebView: " + ex.Message);
+				}
+			}
+			else {
 #if !DEBUG
-			// open url in browser
-			GlobalConfig.OpenUrl(Releases.IsEmptyData() || AppData.IsFirstStart());
+				// open url in browser
+				GlobalConfig.OpenUrl(Releases.IsEmptyData() || AppData.IsFirstStart());
 #endif
 
-			app.Run();
+				app.Run();
+			}
 
-			await AppData.Finilize();
-			await WebSocketHub.Finilize();
+			AppData.Finilize();
+			WebSocketHub.Finilize();
 		}
 	}
 

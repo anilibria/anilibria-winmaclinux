@@ -10,6 +10,8 @@
 
 		public string PosterAddressCustom { get; set; } = "";
 
+		public bool EnableWebView { get; set; } = false;
+
 	}
 
 }
