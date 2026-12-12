@@ -86,7 +86,7 @@ jobs:
     - name: Download webview
       run: |
         wget https://github.com/trueromanus/webview/releases/download/1.0.0/linuxarm64.zip
-        unzip linux64.zip -d unfolded/WebViewLibs/linuxarm64
+        unzip linuxarm64.zip -d unfolded/WebViewLibs/linuxarm64
     - name: Publish x64 application
       run: dotnet publish -r linux-arm64 -c Release --self-contained true unfolded/Aniliberty.Unfolded.csproj
     - uses: actions/upload-artifact@v6
