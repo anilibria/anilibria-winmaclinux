@@ -42,4 +42,22 @@
 		<EmbeddedResource Include="HTMLPages\**\*" />
 	</ItemGroup>
 
+	<ItemGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
+		<EmbeddedResource Include="WebViewLibs/macos/libwebview.dylib" Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+			<LogicalName>libwebview.dylib</LogicalName>
+		</EmbeddedResource>
+		<EmbeddedResource Include="WebViewLibs/windows64/webview.dll" Condition="$([MSBuild]::IsOSPlatform('Windows')) And '$(RuntimeIdentifier)' == 'win-x64'">
+			<LogicalName>webview.dll</LogicalName>
+		</EmbeddedResource>
+		<EmbeddedResource Include="WebViewLibs/windowsarm64/webview.dll" Condition="$([MSBuild]::IsOSPlatform('Windows')) And '$(RuntimeIdentifier)' == 'win-arm64'">
+			<LogicalName>webview.dll</LogicalName>
+		</EmbeddedResource>
+		<EmbeddedResource Include="WebViewLibs/linux64/libwebview.so" Condition="$([MSBuild]::IsOSPlatform('Linux')) And '$(RuntimeIdentifier)' == 'linux-x64'">
+			<LogicalName>libwebview.so</LogicalName>
+		</EmbeddedResource>
+		<EmbeddedResource Include="WebViewLibs/linuxarm64/libwebview.so" Condition="$([MSBuild]::IsOSPlatform('Linux')) And '$(RuntimeIdentifier)' == 'linux-arm64'">
+			<LogicalName>libwebview.so</LogicalName>
+		</EmbeddedResource>
+	</ItemGroup>
+
 </Project>
