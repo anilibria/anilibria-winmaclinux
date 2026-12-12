@@ -5,7 +5,6 @@ on:
     branches: [ "master" ]
 jobs:
   windows:
-    if: false
     runs-on: windows-latest
     steps:
     - name: Checkout
@@ -14,6 +13,16 @@ jobs:
       uses: actions/setup-dotnet@v5
       with:
         dotnet-version: 11.0.x
+    - name: Download webview
+      run: |
+        Invoke-WebRequest -Uri "https://github.com/trueromanus/webview/releases/download/1.0.0/window64.zip" -OutFile "window64.zip"
+        Invoke-WebRequest -Uri "https://github.com/trueromanus/webview/releases/download/1.0.0/windowarm64.zip" -OutFile "windowarm64.zip"
+        Invoke-WebRequest -Uri "https://github.com/trueromanus/webview/releases/download/1.0.0/windowsloader64.zip" -OutFile "windowsloader64.zip"
+        Invoke-WebRequest -Uri "https://github.com/trueromanus/webview/releases/download/1.0.0/windowsloaderarm64.zip" -OutFile "windowsloaderarm64.zip"
+        Expand-Archive -Path window64.zip -DestinationPath unfolded/WebViewLibs/windows64
+        Expand-Archive -Path windowsloader64.zip -DestinationPath unfolded/WebViewLibs/windows64
+        Expand-Archive -Path windowarm64.zip -DestinationPath unfolded/WebViewLibs/windowarm64
+        Expand-Archive -Path windowsloaderarm64.zip -DestinationPath unfolded/WebViewLibs/windowarm64
     - name: Restore dependencies
       run: dotnet restore unfolded/Aniliberty.Unfolded.csproj
     - name: Publish x64 application
@@ -56,6 +65,7 @@ jobs:
         name: macosmultiarch
         path: Aniliberty.Unfolded
   linux64:
+    if: false
     runs-on: ubuntu-latest   
     steps:
     - name: Checkout
@@ -75,6 +85,7 @@ jobs:
         name: linux64
         path: unfolded/bin/Release/net11.0/linux-x64/native/Aniliberty.Unfolded
   linuxarm64:
+    if: false
     runs-on: ubuntu-26.04-arm
     steps:
     - name: Checkout
