@@ -49,8 +49,14 @@
 		<EmbeddedResource Include="WebViewLibs/windows64/webview.dll" Condition="$([MSBuild]::IsOSPlatform('Windows')) And '$(RuntimeIdentifier)' == 'win-x64'">
 			<LogicalName>webview.dll</LogicalName>
 		</EmbeddedResource>
+		<EmbeddedResource Include="WebViewLibs/windows64/WebView2Loader.dll" Condition="$([MSBuild]::IsOSPlatform('Windows')) And '$(RuntimeIdentifier)' == 'win-x64'">
+			<LogicalName>WebView2Loader.dll</LogicalName>
+		</EmbeddedResource>
 		<EmbeddedResource Include="WebViewLibs/windowsarm64/webview.dll" Condition="$([MSBuild]::IsOSPlatform('Windows')) And '$(RuntimeIdentifier)' == 'win-arm64'">
 			<LogicalName>webview.dll</LogicalName>
+		</EmbeddedResource>
+		<EmbeddedResource Include="WebViewLibs/windowsarm64/WebView2Loader.dll" Condition="$([MSBuild]::IsOSPlatform('Windows')) And '$(RuntimeIdentifier)' == 'win-arm64'">
+			<LogicalName>WebView2Loader.dll</LogicalName>
 		</EmbeddedResource>
 		<EmbeddedResource Include="WebViewLibs/linux64/libwebview.so" Condition="$([MSBuild]::IsOSPlatform('Linux')) And '$(RuntimeIdentifier)' == 'linux-x64'">
 			<LogicalName>libwebview.so</LogicalName>
