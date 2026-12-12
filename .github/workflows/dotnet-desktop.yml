@@ -15,14 +15,14 @@ jobs:
         dotnet-version: 11.0.x
     - name: Download webview
       run: |
-        Invoke-WebRequest -Uri "https://github.com/trueromanus/webview/releases/download/1.0.0/window64.zip" -OutFile "window64.zip"
-        Invoke-WebRequest -Uri "https://github.com/trueromanus/webview/releases/download/1.0.0/windowarm64.zip" -OutFile "windowarm64.zip"
+        Invoke-WebRequest -Uri "https://github.com/trueromanus/webview/releases/download/1.0.0/windows64.zip" -OutFile "windows64.zip"
+        Invoke-WebRequest -Uri "https://github.com/trueromanus/webview/releases/download/1.0.0/windowsarm64.zip" -OutFile "windowsarm64.zip"
         Invoke-WebRequest -Uri "https://github.com/trueromanus/webview/releases/download/1.0.0/windowsloader64.zip" -OutFile "windowsloader64.zip"
         Invoke-WebRequest -Uri "https://github.com/trueromanus/webview/releases/download/1.0.0/windowsloaderarm64.zip" -OutFile "windowsloaderarm64.zip"
-        Expand-Archive -Path window64.zip -DestinationPath unfolded/WebViewLibs/windows64
+        Expand-Archive -Path windows64.zip -DestinationPath unfolded/WebViewLibs/windows64
         Expand-Archive -Path windowsloader64.zip -DestinationPath unfolded/WebViewLibs/windows64
-        Expand-Archive -Path windowarm64.zip -DestinationPath unfolded/WebViewLibs/windowarm64
-        Expand-Archive -Path windowsloaderarm64.zip -DestinationPath unfolded/WebViewLibs/windowarm64
+        Expand-Archive -Path windowsarm64.zip -DestinationPath unfolded/WebViewLibs/windowsarm64
+        Expand-Archive -Path windowsloaderarm64.zip -DestinationPath unfolded/WebViewLibs/windowsarm64
     - name: Restore dependencies
       run: dotnet restore unfolded/Aniliberty.Unfolded.csproj
     - name: Publish x64 application
