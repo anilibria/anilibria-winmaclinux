@@ -5,6 +5,7 @@ on:
     branches: [ "master" ]
 jobs:
   windows:
+    if: false
     runs-on: windows-latest
     steps:
     - name: Checkout
@@ -30,6 +31,7 @@ jobs:
         name: windowsarm64
         path: unfolded/bin/Release/net11.0/win-arm64/native/Aniliberty.Unfolded.exe
   macos:
+    if: false
     runs-on: macos-latest    
     steps:
     - name: Checkout
@@ -62,6 +64,10 @@ jobs:
       uses: actions/setup-dotnet@v5
       with:
         dotnet-version: 11.0.x
+    - name: Download webview
+      run: |
+        wget https://github.com/trueromanus/webview/releases/download/1.0.0/linux64.zip
+        unzip linux64.zip -d unfolded/WebViewLibs/linux64
     - name: Publish x64 application
       run: dotnet publish -r linux-x64 -c Release --self-contained true unfolded/Aniliberty.Unfolded.csproj
     - uses: actions/upload-artifact@v6
@@ -77,6 +83,10 @@ jobs:
       uses: actions/setup-dotnet@v5
       with:
         dotnet-version: 11.0.x
+    - name: Download webview
+      run: |
+        wget https://github.com/trueromanus/webview/releases/download/1.0.0/linuxarm64.zip
+        unzip linux64.zip -d unfolded/WebViewLibs/linuxarm64
     - name: Publish x64 application
       run: dotnet publish -r linux-arm64 -c Release --self-contained true unfolded/Aniliberty.Unfolded.csproj
     - uses: actions/upload-artifact@v6
