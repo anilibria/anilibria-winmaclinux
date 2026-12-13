@@ -5,6 +5,7 @@ on:
     branches: [ "master" ]
 jobs:
   windows:
+    if: false
     runs-on: windows-latest
     steps:
     - name: Checkout
@@ -13,6 +14,16 @@ jobs:
       uses: actions/setup-dotnet@v5
       with:
         dotnet-version: 11.0.x
+    - name: Download webview
+      run: |
+        Invoke-WebRequest -Uri "https://github.com/trueromanus/webview/releases/download/1.0.0/windows64.zip" -OutFile "windows64.zip"
+        Invoke-WebRequest -Uri "https://github.com/trueromanus/webview/releases/download/1.0.0/windowsarm64.zip" -OutFile "windowsarm64.zip"
+        Invoke-WebRequest -Uri "https://github.com/trueromanus/webview/releases/download/1.0.0/windowsloader64.zip" -OutFile "windowsloader64.zip"
+        Invoke-WebRequest -Uri "https://github.com/trueromanus/webview/releases/download/1.0.0/windowsloaderarm64.zip" -OutFile "windowsloaderarm64.zip"
+        Expand-Archive -Path windows64.zip -DestinationPath unfolded/WebViewLibs/windows64
+        Expand-Archive -Path windowsloader64.zip -DestinationPath unfolded/WebViewLibs/windows64
+        Expand-Archive -Path windowsarm64.zip -DestinationPath unfolded/WebViewLibs/windowsarm64
+        Expand-Archive -Path windowsloaderarm64.zip -DestinationPath unfolded/WebViewLibs/windowsarm64
     - name: Restore dependencies
       run: dotnet restore unfolded/Aniliberty.Unfolded.csproj
     - name: Publish x64 application
@@ -38,6 +49,14 @@ jobs:
       uses: actions/setup-dotnet@v5
       with:
         dotnet-version: 11.0.x
+    - name: Download webview
+      run: |
+        mkdir mac64 arm64
+        curl -O mac64/macos64.zip https://github.com/trueromanus/webview/releases/download/1.0.0/macos64.zip
+        curl -O arm64/macosarm64.zip https://github.com/trueromanus/webview/releases/download/1.0.0/macosarm64.zip
+        unzip mac64/macos64.zip -d mac64
+        unzip mac64/macosarm64.zip -d arm64
+        lipo -create -output unfolded/WebViewLibs/macos/libwebview.dylib mac64/libwebview.dylib arm64/libwebview.dylib
     - name: Restore dependencies
       run: dotnet restore unfolded/Aniliberty.Unfolded.csproj
     - name: Publish x64 application
@@ -54,6 +73,7 @@ jobs:
         name: macosmultiarch
         path: Aniliberty.Unfolded
   linux64:
+    if: false
     runs-on: ubuntu-latest   
     steps:
     - name: Checkout
@@ -62,6 +82,10 @@ jobs:
       uses: actions/setup-dotnet@v5
       with:
         dotnet-version: 11.0.x
+    - name: Download webview
+      run: |
+        wget https://github.com/trueromanus/webview/releases/download/1.0.0/linux64.zip
+        unzip linux64.zip -d unfolded/WebViewLibs/linux64
     - name: Publish x64 application
       run: dotnet publish -r linux-x64 -c Release --self-contained true unfolded/Aniliberty.Unfolded.csproj
     - uses: actions/upload-artifact@v6
@@ -69,6 +93,7 @@ jobs:
         name: linux64
         path: unfolded/bin/Release/net11.0/linux-x64/native/Aniliberty.Unfolded
   linuxarm64:
+    if: false
     runs-on: ubuntu-26.04-arm
     steps:
     - name: Checkout
@@ -77,6 +102,10 @@ jobs:
       uses: actions/setup-dotnet@v5
       with:
         dotnet-version: 11.0.x
+    - name: Download webview
+      run: |
+        wget https://github.com/trueromanus/webview/releases/download/1.0.0/linuxarm64.zip
+        unzip linuxarm64.zip -d unfolded/WebViewLibs/linuxarm64
     - name: Publish x64 application
       run: dotnet publish -r linux-arm64 -c Release --self-contained true unfolded/Aniliberty.Unfolded.csproj
     - uses: actions/upload-artifact@v6
