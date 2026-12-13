@@ -51,9 +51,8 @@ jobs:
         dotnet-version: 11.0.x
     - name: Download webview
       run: |
-        mkdir mac64 arm64
-        curl -O mac64/macos64.zip https://github.com/trueromanus/webview/releases/download/1.0.0/macos64.zip
-        curl -O arm64/macosarm64.zip https://github.com/trueromanus/webview/releases/download/1.0.0/macosarm64.zip
+        curl --create-dirs -L -o mac64/macos64.zip https://github.com/trueromanus/webview/releases/download/1.0.0/macos64.zip
+        curl --create-dirs -L -o arm64/macosarm64.zip https://github.com/trueromanus/webview/releases/download/1.0.0/macosarm64.zip
         unzip mac64/macos64.zip -d mac64
         unzip mac64/macosarm64.zip -d arm64
         lipo -create -output unfolded/WebViewLibs/macos/libwebview.dylib mac64/libwebview.dylib arm64/libwebview.dylib
