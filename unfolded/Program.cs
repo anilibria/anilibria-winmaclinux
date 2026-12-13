@@ -3,17 +3,16 @@ using Aniliberty.Unfolded.ConsoleActions;
 using Aniliberty.Unfolded.Extras;
 using Aniliberty.Unfolded.Middlewares;
 using Aniliberty.Unfolded.Routes;
-using Microsoft.AspNetCore.StaticFiles;
 using WebApplaud.WebViewBinding;
 using System.Runtime.InteropServices;
+using System.Reflection;
 
 #if DEBUG
 using Microsoft.Extensions.FileProviders;
-using System.Reflection;
+#else
+using Microsoft.AspNetCore.StaticFiles;
 #endif
-#if !DEBUG
-using System.Reflection;
-#endif
+
 namespace Aniliberty.Unfolded {
 	public class Program {
 
@@ -46,7 +45,7 @@ namespace Aniliberty.Unfolded {
 
 			return dict;
 		}
-#endif
+
 
 		public static string? GetContentType(string path) {
 			var provider = new FileExtensionContentTypeProvider();
@@ -54,20 +53,18 @@ namespace Aniliberty.Unfolded {
 
 			return null;
 		}
+#endif
 
 		[STAThread]
 		public static void Main(string[] args) {
 			Version? version = Assembly.GetEntryAssembly()?.GetName().Version;
 			string fileVersion = version is not null ? $"{version.Major}.{version.Minor}.{version.Build}" : "";
 
+			Console.WriteLine("AniLiberty.Unfolded application");
+			Console.WriteLine($"version {fileVersion}\n");
+
 			ConsoleOptions? commandLineOptions = null;
-			if (Environment.GetCommandLineArgs().Length > 1) {
-				commandLineOptions = ConsoleCommandsHandler.Handle(fileVersion);
-			}
-			else {
-				Console.WriteLine("AniLiberty.Unfolded application");
-				Console.WriteLine($"version {fileVersion}\n");
-			}
+			if (Environment.GetCommandLineArgs().Length > 1) commandLineOptions = ConsoleCommandsHandler.Handle(fileVersion);
 
 			ThreadPool.SetMinThreads(workerThreads: 200, completionPortThreads: 200);
 
@@ -167,6 +164,8 @@ namespace Aniliberty.Unfolded {
 
 			var disabledWebView = commandLineOptions is not null && commandLineOptions.DisableWebView;
 			if (!disabledWebView && Settings.EnabledWebView()) {
+				// install webview library
+				GlobalConfig.InstallWebView();
 				try {
 					using var webview = new Webview(debug: true, interceptExternalLinks: false);
 

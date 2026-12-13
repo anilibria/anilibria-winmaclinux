@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Net.NetworkInformation;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
@@ -38,6 +39,42 @@ namespace Aniliberty.Unfolded.Configuration
 			if (needWelcome) url += "/static/welcome.html";
 
 			return url;
+		}
+
+		private static void SaveEmbeddedWebViewLibrary(string filename) {
+			var assembly = Assembly.GetExecutingAssembly();
+
+			var dict = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+
+			foreach (var resName in assembly.GetManifestResourceNames()) {
+				Console.WriteLine(resName);
+				if (resName != filename) continue;
+
+				using var stream = assembly.GetManifestResourceStream(resName);
+				if (stream == null) continue;
+
+#if DEBUG
+				filename = Path.Combine(System.AppContext.BaseDirectory, filename);
+#endif
+				using var file = File.OpenWrite(filename);
+				stream.CopyTo(file);
+				file.Flush();
+				file.Close();
+			}
+		}
+
+		public static void InstallWebView() {
+			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
+				SaveEmbeddedWebViewLibrary("webview.dll");
+				SaveEmbeddedWebViewLibrary("WebView2Loader.dll");
+				
+			}
+			else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) {
+				SaveEmbeddedWebViewLibrary("libwebview.so");
+			}
+			else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX)) {
+				SaveEmbeddedWebViewLibrary("libwebview.dylib");
+			}
 		}
 
 		public static void OpenUrl(bool needWelcome)

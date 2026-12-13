@@ -33,7 +33,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="FlowCommandLine" Version="1.0.15" />
+		<PackageReference Include="FlowCommandLine" Version="1.0.16" />
 		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
 		<PackageReference Include="MonoTorrent" Version="3.0.2" />
 	</ItemGroup>
