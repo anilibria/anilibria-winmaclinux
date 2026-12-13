@@ -51,8 +51,8 @@ jobs:
         dotnet-version: 11.0.x
     - name: Download webview
       run: |
-        curl -O https://github.com/trueromanus/webview/releases/download/1.0.0/macos64.zip
-        curl -O https://github.com/trueromanus/webview/releases/download/1.0.0/macosarm64.zip
+        curl -L -O https://github.com/trueromanus/webview/releases/download/1.0.0/macos64.zip
+        curl -L -O https://github.com/trueromanus/webview/releases/download/1.0.0/macosarm64.zip
         mkdir mac64 arm64
         unzip macos64.zip -d mac64
         unzip macosarm64.zip -d arm64
