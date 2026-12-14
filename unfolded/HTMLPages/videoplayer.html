@@ -193,6 +193,7 @@
 				const playerVolume = ref(50);
 				const playerMute = ref(false);
 				const isFullScreen = ref(false);
+				const markersAdjusted = ref(false);
 
 				function cutGroupName(name) {
 					if (name && name.length > 45) {
@@ -522,9 +523,16 @@
 			<span>из</span>
 			<div class="plyr__controls__item plyr__time--duration plyr__time" aria-label="Duration" role="timer"></div>
 			<div class="plyr__controls__item plyr__progress__container">
-				<div class="plyr__progress"><input data-plyr="seek" type="range" min="0" max="100" step="0.01" value="0" autocomplete="off" role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="1413.0785290000006" aria-valuenow="0" id="plyr-seek-9030" aria-valuetext="00:00 of 00:00" seek-value="82.09820764752307" style="--value: 0%;">
-					<progress class="plyr__progress__buffer" min="0" max="100" value="0" role="progressbar" aria-hidden="true">% буффера</progress>
-					<span class="plyr__tooltip" style="left: 86.1976%;"></span>
+				<div class="plyr__progress">
+					<div class="videoplayer-range-container">
+						<div class="videoplayer-track" id="track">
+							<div class="videoplayer-segment videoplayer-main-segment" style="left: 0; width: 0; opacity: 0.95;"></div>
+							<div class="videoplayer-segment videoplayer-opening-segment" style="left: 0; width: 0; opacity: 0.7;"></div>
+							<div class="videoplayer-segment videoplayer-ending-segment" style="left: 0; width: 0; opacity: 0.7;"></div>
+						</div>
+						<div class="videoplayer-thumb" id="thumb"></div>
+						<input class="videoplayer-range-input" data-plyr="seek" type="range" min="0" max="100" step="0.01" value="0" autocomplete="off" role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="1413.0785290000006" aria-valuenow="0" id="plyr-seek-9030" aria-valuetext="00:00 of 00:00" seek-value="82.09820764752307" style="--value: 0%;" />
+					</div>
 				</div>
 			</div>
 		</div>
@@ -650,6 +658,7 @@
 				}
 
 				function adjustVideoSource(source) {
+					markersAdjusted.value = false;
 					if (needUseHls) {
 						const hls = new Hls();
 						hls.loadSource(source);
@@ -663,20 +672,7 @@
 								{ src: source, type: 'video/x-matroska' }
 							]
 						};
-					}
-					
-					if (selectedEpisode.value && selectedEpisode.value.openingStart || selectedEpisode.value.endingStart) {
-						const pointers = [];
-						if (selectedEpisode.value.openingStart) pointers.push({ time: selectedEpisode.value.openingStart, label: 'Опенинг старт' });
-						if (selectedEpisode.value.openingEnd) pointers.push({ time: selectedEpisode.value.openingEnd, label: 'Опенинг конец' });
-						if (selectedEpisode.value.endingStart) pointers.push({ time: selectedEpisode.value.endingStart, label: 'Эндинг старт' });
-						if (selectedEpisode.value.endingEnd) pointers.push({ time: selectedEpisode.value.endingEnd, label: 'Эндинг конец' });
-
-						if (!videoPlayer.config.markers.enabled) videoPlayer.config.markers.enabled = true;
-						videoPlayer.config.markers.points = pointers;
-					} else {
-						videoPlayer.config.markers.points = [];
-					}
+					}					
 				} 
 
 				async function toggleSeenMark(id) {
@@ -740,22 +736,40 @@
 						if (!watchRelease.value) return;
 
 						if (selectedEpisode.value.id === watchRelease.value.videoId && watchRelease.value.time > 0) {
-							console.log("watch release skip time" + watchRelease.value.time);
 							videoPlayer.currentTime = watchRelease.value.time;
 							watchRelease.value = null;
 						}
 					});
 					player.on('timeupdate', () => {
+						const currentTime = videoPlayer.currentTime;
+						const duration = videoPlayer.duration;
+						const pct = (currentTime / duration) * 100;
+						main.style.width = pct + '%';
+						thumb.style.left = pct + '%';
+
 						if (!window.vueApp.selectedEpisode) return;
 						if (!window.vueApp.selectedEpisode.openingStart && !window.vueApp.selectedEpisode.endingStart) return;
 
 						const showOpening = window.vueApp.showOpening;
 						const showEnding = window.vueApp.showEnding;
-						const currentTime = videoPlayer.currentTime;
+				
 						const selectedEpisode = window.vueApp.selectedEpisode;
+						
 						const episodeId = selectedEpisode.id;
 						const inOpening = currentTime >= selectedEpisode.openingStart && currentTime <= selectedEpisode.openingEnd;
 						const inEnding = currentTime >= selectedEpisode.endingStart && currentTime <= selectedEpisode.endingEnd;
+
+						if (!window.vueApp.markersAdjusted && duration > 0) {
+							const openingLeft = (selectedEpisode.openingStart / duration) * 100;
+							opening.style.left = openingLeft + '%';
+							opening.style.width = (((selectedEpisode.openingEnd - selectedEpisode.openingStart) / duration) * 100) + '%';
+
+							if (selectedEpisode.endingStart && selectedEpisode.endingEnd) {
+								ending.style.left = ((selectedEpisode.endingStart / duration) * 100) + '%';
+								ending.style.width = (((selectedEpisode.endingEnd - selectedEpisode.endingStart) / duration) * 100) + '%';
+							}
+							window.vueApp.markersAdjusted = true;
+						}
 
 						// if we auto skip opening we need to seek on end of opening
 						if (settings.value.autoSkipOpening && inOpening) {
@@ -806,6 +820,18 @@
 					document.getElementById('speedx2').addEventListener('click', () => videoPlayer.speed = 2);
 					document.getElementById('speedx13').addEventListener('click', () => videoPlayer.speed = 1.3);
 					document.getElementById('speedx15').addEventListener('click', () => videoPlayer.speed = 1.5);
+
+					const track = document.getElementById('track');
+					const range = document.getElementById('plyr-seek-9030');
+					range.style.position = 'absolute';
+					const thumb = document.getElementById('thumb');
+					const main = track.children[0];
+					const opening = track.children[1];
+					const ending = track.children[2];
+					range.addEventListener('input', (e) => {
+						const pct = (videoPlayer.currentTime / videoPlayer.duration) * 100;
+						thumb.style.left = pct + '%';
+					});
 				});
 
 				return {
@@ -834,6 +860,7 @@
 					playerVolume,
 					playerMute,
 					isFullScreen,
+					markersAdjusted,
 					moveUp,
 					moveDown,
 					openEpisodeFromList,

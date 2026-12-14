@@ -169,6 +169,64 @@
   }
 }
 
+/* Custom video range */
+
+.videoplayer-range-input {
+    position: absolute;
+    inset: 0;
+    width: 100%; height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    margin: 0;
+}
+.videoplayer-range-container {
+    position: relative;
+    height: 28px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+}
+.videoplayer-track {
+    position: relative;
+    width: 100%;
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: rgba(255,255,255, 0.5);
+}
+.videoplayer-thumb {
+    position: absolute;
+    top: 50%;
+    left: 0%;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    transform: translate(-50%, -50%) scale(1);
+    transition: transform 0.15s;
+    pointer-events: none;
+}
+.videoplayer-range-container:hover .videoplayer-thumb, .videoplayer-range-container.dragging .videoplayer-thumb {
+    transform: translate(-50%, -50%) scale(1.25);
+}   
+.videoplayer-segment {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    opacity: 0.55;
+    transition: opacity 0.2s;
+}
+.videoplayer-opening-segment {
+    background-color: #f97316;
+}
+.videoplayer-main-segment  {
+   background-color: #00b2ff;
+}
+.videoplayer-ending-segment  {
+   background-color: #a855f7;
+}
+
 /* Change plyr styles */
 
 .plyr {
