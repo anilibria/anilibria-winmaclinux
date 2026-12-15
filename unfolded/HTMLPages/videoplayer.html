@@ -748,7 +748,22 @@
 						thumb.style.left = pct + '%';
 
 						if (!window.vueApp.selectedEpisode) return;
-						if (!window.vueApp.selectedEpisode.openingStart && !window.vueApp.selectedEpisode.endingStart) return;
+						if (!window.vueApp.selectedEpisode.openingStart && !window.vueApp.selectedEpisode.endingStart) {
+							if (!window.vueApp.markersAdjusted) {
+								opening.style.left = '0';
+								opening.style.width = '0';
+								ending.style.left = '0';
+								ending.style.width = '0';
+								window.vueApp.markersAdjusted = true;
+							}
+							window.vueApp.skipStepTimer++;
+							if (window.vueApp.skipStepTimer == 50) {
+								window.vueApp.watchVideoRelease(window.vueApp.selectedReleaseId, window.vueApp.selectedEpisode.id, Math.round(currentTime));
+								window.vueApp.skipStepTimer = 0;
+							}
+
+							return;
+						}
 
 						const showOpening = window.vueApp.showOpening;
 						const showEnding = window.vueApp.showEnding;
