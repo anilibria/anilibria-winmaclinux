@@ -25,11 +25,11 @@
 	<PropertyGroup>
 		<ServerGarbageCollection>true</ServerGarbageCollection>
 		<ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
-		<ApplicationIcon>fullsizesicon.ico</ApplicationIcon>
+		<ApplicationIcon>aniliberty.ico</ApplicationIcon>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<Content Include="fullsizesicon.ico" />
+		<Content Include="aniliberty.ico" />
 	</ItemGroup>
 
 	<ItemGroup>
